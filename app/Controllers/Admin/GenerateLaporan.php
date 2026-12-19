@@ -3,210 +3,162 @@
 namespace App\Controllers\Admin;
 
 use App\Controllers\BaseController;
+use App\Models\KelasModel;
+use App\Models\OrangtuaModel;
+use App\Models\PresensiSiswaModel;
+use App\Models\SiswaModel;
 use CodeIgniter\I18n\Time;
 use DateTime;
 use DateInterval;
 use DatePeriod;
 
-use App\Models\GuruModel;
-use App\Models\KelasModel;
-use App\Models\PresensiGuruModel;
-use App\Models\SiswaModel;
-use App\Models\PresensiSiswaModel;
-
-use PhpOffice\PhpWord\PhpWord;
-use PhpOffice\PhpWord\IOFactory;
-
 class GenerateLaporan extends BaseController
 {
-   protected SiswaModel $siswaModel;
-   protected KelasModel $kelasModel;
+    protected SiswaModel $siswaModel;
+    protected KelasModel $kelasModel;
+    protected PresensiSiswaModel $presensiSiswaModel;
+    protected OrangtuaModel $orangtuaModel;
 
-   protected GuruModel $guruModel;
+    public function __construct()
+    {
+        // Pola dari DataPetugas: Muat semua helper dan model yang dibutuhkan.
+        helper('auth');
+        $this->siswaModel = new SiswaModel();
+        $this->kelasModel = new KelasModel();
+        $this->presensiSiswaModel = new PresensiSiswaModel();
+        $this->orangtuaModel = new OrangtuaModel();
+    }
 
-   protected PresensiSiswaModel $presensiSiswaModel;
-   protected PresensiGuruModel $presensiGuruModel;
+    /**
+     * Menampilkan halaman form untuk generate laporan.
+     * Logika disesuaikan berdasarkan peran pengguna.
+     */
+    public function index()
+    {
+        // Pola dari DataPetugas: Batasi akses berdasarkan peran.
+        $userRole = user()->is_superadmin;
+        if (!in_array($userRole, ['1', '4'])) { // Hanya Petugas (1) dan Orang Tua (4) yang boleh akses
+            return redirect()->to('admin');
+        }
 
-   public function __construct()
-   {
-      $this->siswaModel = new SiswaModel();
-      $this->kelasModel = new KelasModel();
+        $data = [
+            'title' => 'Generate Laporan',
+            'ctx' => 'laporan',
+            'role' => ($userRole == '1') ? 'petugas' : 'orangtua',
+        ];
 
-      $this->guruModel = new GuruModel();
+        if ($data['role'] == 'petugas') {
+            // Jika Petugas, siapkan data semua kelas
+            $data['kelas'] = $this->kelasModel->findAll();
+            $allSiswa = $this->siswaModel->findAll();
+            $siswaPerKelas = [];
+            foreach ($allSiswa as $siswa) {
+                $siswaPerKelas[$siswa['id_kelas']][] = $siswa;
+            }
+            $data['siswaPerKelas'] = $siswaPerKelas;
+        } else {
+            // Jika Orang Tua, siapkan data anak-anaknya
+            $orangtua = $this->orangtuaModel->where('id_user', user()->id)->first();
+            $data['anak_siswa'] = $orangtua ? $this->siswaModel->where('id_orangtua', $orangtua['id'])->findAll() : [];
+        }
 
-      $this->presensiSiswaModel = new PresensiSiswaModel();
-      $this->presensiGuruModel = new PresensiGuruModel();
-   }
+        return view('admin/generate-laporan/generate-laporan', $data);
+    }
 
-   public function index()
-   {
-      $siswa = $this->siswaModel->getAllSiswaWithKelas();
-      $kelas = $this->kelasModel->getAllKelas();
-      $guru = $this->guruModel->getAllGuru();
+    /**
+     * Memproses form, memvalidasi input, dan menghasilkan laporan.
+     */
+    public function generateLaporanSiswa()
+    {
+        // Pola dari DataPetugas: Batasi akses berdasarkan peran.
+        $userRole = user()->is_superadmin;
+        if (!in_array($userRole, ['1', '4'])) {
+            return redirect()->to('admin');
+        }
 
-      $siswaPerKelas = [];
+        // Pola dari DataPetugas: Validasi input sebelum diproses.
+        $rules = [
+            'tanggalSiswa' => 'required',
+        ];
+        if ($userRole == '1') { // Aturan untuk Petugas
+            $rules['kelas'] = 'required';
+        } else { // Aturan untuk Orang Tua
+            $rules['id_siswa'] = 'required';
+        }
 
-      foreach ($kelas as $value) {
-         array_push($siswaPerKelas, $this->siswaModel->getSiswaByKelas($value['id_kelas']));
-      }
+        if (!$this->validate($rules)) {
+            session()->setFlashdata(['msg' => 'Input tidak lengkap. Silakan periksa kembali.', 'error' => true]);
+            return redirect()->back()->withInput();
+        }
+        
+        // Ambil data yang sudah divalidasi
+        $bulanTahun = $this->request->getVar('tanggalSiswa');
+        $type = $this->request->getVar('type');
 
-      $data = [
-         'title' => 'Generate Laporan',
-         'ctx' => 'laporan',
-         'siswaPerKelas' => $siswaPerKelas,
-         'kelas' => $kelas,
-         'guru' => $guru
-      ];
+        $listSiswa = [];
+        $kelas = null;
+        $bulanAngka = date('m', strtotime($bulanTahun));
+        $tahunAngka = date('Y', strtotime($bulanTahun));
 
-      return view('admin/generate-laporan/generate-laporan', $data);
-   }
+        if ($userRole == '1') { // Logika untuk Petugas
+            $idKelas = $this->request->getVar('kelas');
+            $listSiswa = $this->siswaModel->getSiswaByKelas($idKelas);
+            $kelas = $this->kelasModel->find($idKelas);
+            $presensiQuery = $this->presensiSiswaModel->where('id_kelas', $idKelas);
+        } else { // Logika untuk Orang Tua
+            $idSiswa = $this->request->getVar('id_siswa');
+            $siswaData = $this->siswaModel->find($idSiswa);
+            if ($siswaData) {
+                $listSiswa = [$siswaData];
+                $kelas = $this->kelasModel->find($siswaData['id_kelas']);
+            }
+            $presensiQuery = $this->presensiSiswaModel->where('id_siswa', $idSiswa);
+        }
 
-   public function generateLaporanSiswa()
-   {
-      $idKelas = $this->request->getVar('kelas');
-      $siswa = $this->siswaModel->getSiswaByKelas($idKelas);
-      $type = $this->request->getVar('type');
+        // Pola dari DataPetugas: Cek jika data kosong setelah query
+        if (empty($listSiswa)) {
+            session()->setFlashdata(['msg' => 'Data siswa tidak ditemukan untuk periode ini.', 'error' => true]);
+            return redirect()->back();
+        }
 
-      if (empty($siswa)) {
-         session()->setFlashdata([
-            'msg' => 'Data siswa kosong!',
-            'error' => true
-         ]);
-         return redirect()->to('/admin/laporan');
-      }
+        $listAbsen = $presensiQuery
+            ->where('MONTH(tanggal)', $bulanAngka)
+            ->where('YEAR(tanggal)', $tahunAngka)
+            ->findAll();
 
-      $kelas = $this->kelasModel->where(['id_kelas' => $idKelas])->first();
+        // --- Persiapan Data untuk View (Logika Bersama) ---
+        $begin = new DateTime($bulanTahun . '-01');
+        $arrayTanggal = [];
+        $period = new DatePeriod($begin, new DateInterval('P1D'), (new DateTime($begin->format('Y-m-t')))->modify('+1 day'));
+        foreach ($period as $value) {
+            if ($value->format('D') !== 'Sun') $arrayTanggal[] = $value;
+        }
 
-      $bulan = $this->request->getVar('tanggalSiswa');
+        $laki = 0;
+        foreach ($listSiswa as $value) {
+            if ($value['jenis_kelamin'] != 'Perempuan') $laki++;
+        }
 
-      // hari pertama dalam 1 bulan
-      $begin = new DateTime($bulan);
-      // tanggal terakhir dalam 1 bulan
-      $end = (new DateTime($begin->format('Y-m-t')))->modify('+1 day');
-      // interval 1 hari
-      $interval = DateInterval::createFromDateString('1 day');
-      // buat array dari semua hari di bulan
-      $period = new DatePeriod($begin, $interval, $end);
+        $tahun_awal = ((int)$bulanAngka < 7) ? ((int)$tahunAngka - 1) : (int)$tahunAngka;
 
-      $arrayTanggal = [];
-      $dataAbsen = [];
+        $data = [
+            'tanggal' => $arrayTanggal,
+            'bulan' => $begin->format('F'),
+            'listAbsen' => $listAbsen,
+            'listSiswa' => $listSiswa,
+            'jumlahSiswa' => ['laki' => $laki, 'perempuan' => count($listSiswa) - $laki],
+            'kelas' => $kelas,
+            'grup' => "Kelas " . ($kelas['kelas'] ?? '') . " " . ($kelas['jurusan'] ?? ''),
+            'tahun_awal' => $tahun_awal
+        ];
 
-      foreach ($period as $value) {
-         // kecualikan hari sabtu dan minggu
-         if (!($value->format('D') == 'Sat' || $value->format('D') == 'Sun')) {
-            $lewat = Time::parse($value->format('Y-m-d'))->isAfter(Time::today());
-
-            $absenByTanggal = $this->presensiSiswaModel
-               ->getPresensiByKelasTanggal($idKelas, $value->format('Y-m-d'));
-
-            $absenByTanggal['lewat'] = $lewat;
-
-            array_push($dataAbsen, $absenByTanggal);
-            array_push($arrayTanggal, $value);
-         }
-      }
-
-      $laki = 0;
-
-      foreach ($siswa as $value) {
-         if ($value['jenis_kelamin'] != 'Perempuan') {
-            $laki++;
-         }
-      }
-
-      $data = [
-         'tanggal' => $arrayTanggal,
-         'bulan' => $begin->format('F'),
-         'listAbsen' => $dataAbsen,
-         'listSiswa' => $siswa,
-         'jumlahSiswa' => [
-            'laki' => $laki,
-            'perempuan' => count($siswa) - $laki
-         ],
-         'kelas' => $kelas,
-         'grup' => "kelas " . $kelas['kelas'] . " " . $kelas['jurusan']
-      ];
-
-
-      if ($type == 'doc') {
-         $this->response->setHeader('Content-type', 'application/vnd.ms-word');
-         $this->response->setHeader('Content-Disposition', 'attachment;Filename=laporan_absen_' . $kelas['kelas'] . " " . $kelas['jurusan'] . '_' . $begin->format('F-Y') . '.doc');
-
-         return view('admin/generate-laporan/laporan-siswa', $data);
-      }
-
-      return view('admin/generate-laporan/laporan-siswa', $data) . view('admin/generate-laporan/topdf');
-   }
-
-   public function generateLaporanGuru()
-   {
-      $guru = $this->guruModel->getAllGuru();
-      $type = $this->request->getVar('type');
-
-      if (empty($guru)) {
-         session()->setFlashdata([
-            'msg' => 'Data guru kosong!',
-            'error' => true
-         ]);
-         return redirect()->to('/admin/laporan');
-      }
-
-      $bulan = $this->request->getVar('tanggalGuru');
-
-      // hari pertama dalam 1 bulan
-      $begin = new DateTime($bulan);
-      // tanggal terakhir dalam 1 bulan
-      $end = (new DateTime($begin->format('Y-m-t')))->modify('+1 day');
-      // interval 1 hari
-      $interval = DateInterval::createFromDateString('1 day');
-      // buat array dari semua hari di bulan
-      $period = new DatePeriod($begin, $interval, $end);
-
-      $arrayTanggal = [];
-      $dataAbsen = [];
-
-      foreach ($period as $value) {
-         // kecualikan hari sabtu dan minggu
-         if (!($value->format('D') == 'Sat' || $value->format('D') == 'Sun')) {
-            $lewat = Time::parse($value->format('Y-m-d'))->isAfter(Time::today());
-
-            $absenByTanggal = $this->presensiGuruModel
-               ->getPresensiByTanggal($value->format('Y-m-d'));
-
-            $absenByTanggal['lewat'] = $lewat;
-
-            array_push($dataAbsen, $absenByTanggal);
-            array_push($arrayTanggal, $value);
-         }
-      }
-
-      $laki = 0;
-
-      foreach ($guru as $value) {
-         if ($value['jenis_kelamin'] != 'Perempuan') {
-            $laki++;
-         }
-      }
-
-      $data = [
-         'tanggal' => $arrayTanggal,
-         'bulan' => $begin->format('F'),
-         'listAbsen' => $dataAbsen,
-         'listGuru' => $guru,
-         'jumlahGuru' => [
-            'laki' => $laki,
-            'perempuan' => count($guru) - $laki
-         ],
-         'grup' => 'guru'
-      ];
-
-      if ($type == 'doc') {
-         $this->response->setHeader('Content-type', 'application/vnd.ms-word');
-         $this->response->setHeader('Content-Disposition', 'attachment;Filename=laporan_absen_guru_' . $begin->format('F-Y') . '.doc');
-
-         return view('admin/generate-laporan/laporan-guru', $data);
-      }
-
-      return view('admin/generate-laporan/laporan-guru', $data) . view('admin/generate-laporan/topdf');
-   }
+        // --- Generate File & Tampilkan View ---
+        if ($type == 'doc') {
+            $filename = 'laporan_absen_' . str_replace(' ', '_', $data['grup']) . '_' . $begin->format('F-Y') . '.doc';
+            $this->response->setHeader('Content-type', 'application/vnd.ms-word');
+            $this->response->setHeader('Content-Disposition', 'attachment;Filename=' . $filename);
+        }
+        
+        return view('admin/generate-laporan/laporan-siswa', $data);
+    }
 }

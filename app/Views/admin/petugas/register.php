@@ -1,5 +1,6 @@
 <?= $this->extend('templates/admin_page_layout') ?>
 <?= $this->section('content') ?>
+
 <div class="content">
     <div class="container-fluid">
         <div class="row">
@@ -13,49 +14,74 @@
 
                         <?= view('Myth\Auth\Views\_message_block') ?>
 
-                        <form action="<?= url_to('register') ?>" method="post">
+                        <form action="<?= base_url('admin/petugas/register') ?>" method="post">
                             <?= csrf_field() ?>
 
                             <div class="form-group mt-4">
                                 <label for="email"><?= lang('Auth.email') ?></label>
-                                <input type="email" id="email" class="form-control <?php if (session('errors.email')) : ?>is-invalid<?php endif ?>" name="email" aria-describedby="emailHelp" placeholder="example@email.com" value="<?= old('email') ?>">
-                                <?php if (session('errors.email')) : ?>
+                                <input type="email" id="email" name="email" class="form-control <?= isset($validation) && $validation->getError('email') ? 'is-invalid' : '' ?>" placeholder="example@email.com" value="<?= old('email') ?>">
+                                <?php if (isset($validation) && $validation->getError('email')) : ?>
                                     <div class="invalid-feedback">
-                                        <?= session('errors.email') ?>
+                                        <?= $validation->getError('email') ?>
                                     </div>
                                 <?php endif ?>
                             </div>
 
                             <div class="form-group mt-4">
                                 <label for="username"><?= lang('Auth.username') ?></label>
-                                <input type="text" id="username" class="form-control <?php if (session('errors.username')) : ?>is-invalid<?php endif ?>" name="username" placeholder="yourusername" value="<?= old('username') ?>">
-                                <div class="invalid-feedback">
-                                    <?= session('errors.username') ?>
-                                </div>
+                                <input type="text" id="username" name="username" class="form-control <?= isset($validation) && $validation->getError('username') ? 'is-invalid' : '' ?>" placeholder="yourusername" value="<?= old('username') ?>">
+                                <?php if (isset($validation) && $validation->getError('username')) : ?>
+                                    <div class="invalid-feedback">
+                                        <?= $validation->getError('username') ?>
+                                    </div>
+                                <?php endif ?>
                             </div>
 
                             <div class="form-group mt-4">
                                 <label for="password"><?= lang('Auth.password') ?></label>
-                                <input type="password" id="password" name="password" class="form-control <?php if (session('errors.password')) : ?>is-invalid<?php endif ?>" autocomplete="off">
-                                <div class="invalid-feedback">
-                                    <?= session('errors.password') ?>
-                                </div>
+                                <input type="password" id="password" name="password" class="form-control <?= isset($validation) && $validation->getError('password') ? 'is-invalid' : '' ?>" autocomplete="off">
+                                <?php if (isset($validation) && $validation->getError('password')) : ?>
+                                    <div class="invalid-feedback">
+                                        <?= $validation->getError('password') ?>
+                                    </div>
+                                <?php endif ?>
                             </div>
 
                             <div class="form-group mt-4">
                                 <label for="pass_confirm"><?= lang('Auth.repeatPassword') ?></label>
-                                <input type="password" id="pass_confirm" name="pass_confirm" class="form-control <?php if (session('errors.pass_confirm')) : ?>is-invalid<?php endif ?>" autocomplete="off">
-                                <div class="invalid-feedback">
-                                    <?= session('errors.pass_confirm') ?>
-                                </div>
+                                <input type="password" id="pass_confirm" name="pass_confirm" class="form-control <?= isset($validation) && $validation->getError('pass_confirm') ? 'is-invalid' : '' ?>" autocomplete="off">
+                                <?php if (isset($validation) && $validation->getError('pass_confirm')) : ?>
+                                    <div class="invalid-feedback">
+                                        <?= $validation->getError('pass_confirm') ?>
+                                    </div>
+                                <?php endif ?>
                             </div>
 
-                            <button type="submit" class="btn btn-info btn-block"><?= lang('Auth.register') ?></button>
+                            <div class="form-group mt-4">
+                                <label for="role">Role</label>
+                                <select class="custom-select <?= isset($validation) && $validation->getError('role') ? 'is-invalid' : '' ?>" id="role" name="role">
+                                    <option value="">-- Pilih role --</option>
+                                    <?php foreach ($dataPetugas as $value => $text) : ?>
+                                        <option value="<?= $value; ?>" <?= old('role') == $value ? 'selected' : ''; ?>>
+                                            <?= $text; ?>
+                                        </option>
+                                    <?php endforeach; ?>
+                                </select>
+                                <?php if (isset($validation) && $validation->getError('role')) : ?>
+                                    <div class="invalid-feedback">
+                                        <?= $validation->getError('role') ?>
+                                    </div>
+                                <?php endif ?>
+                            </div>
+
+                            <button type="submit" class="btn btn-info btn-block mt-4"><?= lang('Auth.register') ?></button>
                         </form>
+
                     </div>
                 </div>
             </div>
         </div>
     </div>
 </div>
+
 <?= $this->endSection() ?>

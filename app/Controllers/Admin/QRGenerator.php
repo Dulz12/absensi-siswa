@@ -46,7 +46,7 @@ class QRGenerator extends BaseController
       $this->backgroundColor = new Color(255, 255, 255);
 
       // Create logo
-      $this->logo = Logo::create(base_url('public/assets/img/logo_sekolah.jpg'))->setResizeToWidth(75);
+      $this->logo = Logo::create(base_url('public/assets/img/logo_sekolah.png'))->setResizeToWidth(75);
 
       $this->label = Label::create('')
          ->setFont($this->labelFont)
@@ -82,25 +82,7 @@ class QRGenerator extends BaseController
       return $this->response->setJSON(true);
    }
 
-   public function generateQrGuru()
-   {
-      $this->qrCode->setForegroundColor($this->foregroundColor2);
-      $this->label->setTextColor($this->foregroundColor2);
 
-      $this->qrCodeFilePath .= 'qr-guru/';
-
-      if (!file_exists($this->relativePath . $this->qrCodeFilePath)) {
-         mkdir($this->relativePath . $this->qrCodeFilePath);
-      }
-
-      $this->generate(
-         unique_code: $this->request->getVar('unique_code'),
-         nama: $this->request->getVar('nama'),
-         nomor: $this->request->getVar('nomor')
-      );
-
-      return $this->response->setJSON(true);
-   }
 
    protected function generate($nama, $nomor, $unique_code)
    {

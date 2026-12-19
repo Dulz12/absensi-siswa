@@ -1,9 +1,16 @@
+<?php if (user()->toArray()['is_superadmin'] == 2 || user()->toArray()['is_superadmin'] == 3 || user()->toArray()['is_superadmin'] == 4): ?>
+    <script>
+        window.location.href = "<?= base_url('/admin'); ?>";
+    </script>
+<?php else: ?>
+
+ 
  <?= $this->extend('templates/starting_page_layout'); ?>
 
  <?= $this->section('navaction') ?>
  <a href="<?= base_url('/admin'); ?> " class="btn btn-primary pull-right pl-3">
     <i class="material-icons mr-2">dashboard</i>
-    Dashboard Petugas
+    Dashboard
  </a>
  <?= $this->endSection() ?>
 
@@ -72,9 +79,9 @@
                    <div class="card-body">
                       <h3 class="mt-2"><b>Penggunaan</b></h3>
                       <ul class="pl-3">
-                         <li>Jika berhasil scan maka akan muncul data siswa/guru dibawah preview kamera</li>
-                         <li>Klik tombol <b><span class="text-success">Absen masuk</span> / <span class="text-warning">Absen pulang</span></b> untuk mengubah waktu absensi</li>
-                         <li>Untuk melihat data absensi, klik tombol <span class="text-primary"><i class="material-icons" style="font-size: 16px;">dashboard</i> Dashboard Petugas</span></li>
+                         <li>Jika berhasil scan maka akan muncul data siswa dibawah preview kamera</li>
+                         <li>Klik tombol <b><span class="text-success">Presensi masuk</span> / <span class="text-warning">Presensi pulang</span></b> untuk mengubah waktu presensi</li>
+                         <li>Untuk melihat data presensi, klik tombol <span class="text-primary"><i class="material-icons" style="font-size: 16px;">dashboard</i> Dashboard </span></li>
                          <li>Untuk mengakses halaman petugas anda harus login terlebih dahulu</li>
                       </ul>
                    </div>
@@ -201,3 +208,5 @@
  </script>
 
  <?= $this->endSection(); ?>
+
+ <?php endif; ?>

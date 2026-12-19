@@ -3,7 +3,6 @@
       <form id="formUbah">
 
          <input type="hidden" name="id_siswa" value="<?= $data['id_siswa'] ?? ''; ?>">
-         <input type="hidden" name="id_guru" value="<?= $data['id_guru'] ?? ''; ?>">
          <input type="hidden" name="id_kelas" value="<?= $data['id_kelas'] ?? ''; ?>">
 
          <label for="kehadiran">Kehadiran</label>
@@ -38,8 +37,8 @@
    </div>
 </div>
 <div class="modal-footer">
-   <button type="button" class="btn btn-secondary" data-dismiss="modal">Tutup</button>
-   <button type="button" onclick="ubahKehadiran()" class="btn btn-primary" data-dismiss="modal">Ubah</button>
+<button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Tutup</button>   
+   <button type="button" onclick="ubahKehadiran()" class="btn btn-primary" data-bs-dismiss="modal">Ubah</button>
 </div>
 
 <?php

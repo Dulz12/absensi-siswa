@@ -1,5 +1,6 @@
 <?= $this->extend('templates/admin_page_layout') ?>
 <?= $this->section('content') ?>
+
 <div class="content">
    <div class="container-fluid">
       <div class="row">
@@ -7,7 +8,6 @@
             <div class="card">
                <div class="card-header card-header-primary">
                   <h4 class="card-title"><b>Form Edit Petugas</b></h4>
-                  <!-- <p class="card-category">Angkatan 2022/2023</p> -->
                </div>
                <div class="card-body mx-5 my-3">
 
@@ -30,7 +30,7 @@
 
                      <div class="form-group mt-4">
                         <label for="username">Username</label>
-                        <input type="text" id="username" class="form-control <?= $validation->getError('username') ? 'is-invalid' : ''; ?>" name="username" placeholder="username123" value="<?= old('username') ?? $oldInput['username'] ?? $data['username'] ?>">
+                        <input type="text" id="username" class="form-control <?= $validation->getError('username') ? 'is-invalid' : ''; ?>" name="username" placeholder="username123" value="<?= old('username', $data['username']) ?>">
                         <div class="invalid-feedback">
                            <?= $validation->getError('username'); ?>
                         </div>
@@ -38,7 +38,7 @@
 
                      <div class="form-group mt-4">
                         <label for="email">Email</label>
-                        <input type="email" id="email" class="form-control <?= $validation->getError('email') ? 'is-invalid' : ''; ?>" name="email" placeholder="email@example.com" value="<?= old('email') ?? $oldInput['email'] ?? $data['email'] ?>">
+                        <input type="email" id="email" class="form-control <?= $validation->getError('email') ? 'is-invalid' : ''; ?>" name="email" placeholder="email@example.com" value="<?= old('email', $data['email']) ?>">
                         <div class="invalid-feedback">
                            <?= $validation->getError('email'); ?>
                         </div>
@@ -52,26 +52,29 @@
                         </div>
                      </div>
 
-                     <label for="role">Role</label>
-                     <select class="custom-select <?= $validation->getError('role') ? 'is-invalid' : ''; ?>" id="role" name="role">
-                        <option value="">--Pilih role--</option>
-                        <option value="0" <?= old('role') ?? $oldInput['role'] ?? $data['is_superadmin'] == "0" ? 'selected' : ''; ?>>
-                           Petugas
-                        </option>
-                        <option value="1" <?= old('role') ?? $oldInput['role'] ?? $data['is_superadmin'] ?? '' == "1" ? 'selected' : ''; ?>>
-                           Super Admin
-                        </option>
-                     </select>
-                     <div class="invalid-feedback">
-                        <?= $validation->getError('role'); ?>
+                     <div class="form-group mt-4">
+                        <label for="role">Role</label>
+                        <select class="custom-select <?= $validation->getError('role') ? 'is-invalid' : ''; ?>" id="role" name="role">
+                           <option value="">-- Pilih role --</option>
+                           <?php foreach ($dataPetugas as $value => $text) : ?>
+                              <option value="<?= $value; ?>" <?= old('role', $data['is_superadmin']) == $value ? 'selected' : ''; ?>>
+                                 <?= $text; ?>
+                              </option>
+                           <?php endforeach; ?>
+                        </select>
+                        <div class="invalid-feedback">
+                           <?= $validation->getError('role'); ?>
+                        </div>
                      </div>
 
                      <button type="submit" class="btn btn-primary btn-block mt-3">Simpan</button>
                   </form>
+
                </div>
             </div>
          </div>
       </div>
    </div>
 </div>
+
 <?= $this->endSection() ?>

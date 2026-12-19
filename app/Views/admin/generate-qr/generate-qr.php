@@ -18,6 +18,7 @@
       border-radius: 0px;
    }
 </style>
+
 <div class="content">
    <div class="container-fluid">
       <div class="row">
@@ -25,11 +26,11 @@
             <div class="card">
                <div class="card-header card-header-danger">
                   <h4 class="card-title"><b>Generate QR Code</b></h4>
-                  <p class="card-category">Generate QR berdasarkan kode unik data siswa/guru</p>
+                  <p class="card-category">Generate QR berdasarkan kode unik data siswa</p>
                </div>
                <div class="card-body">
                   <div class="row">
-                     <div class="col-md-6">
+                     <div class="col-md-12">
                         <div class="card">
                            <div class="card-body">
                               <h4 class="text-primary"><b>Data Siswa</b></h4>
@@ -57,14 +58,14 @@
                               <hr>
                               <br>
                               <h4 class="text-primary"><b>Generate per kelas</b></h4>
-                              <select name="id_kelas" id="kelasSelect" class="custom-select mb-3">
-                                 <option value="">--Pilih kelas--</option>
-                                 <?php foreach ($kelas as $value) : ?>
-                                    <option id="idKelas<?= $value['id_kelas']; ?>" value="<?= $value['id_kelas']; ?>">
-                                       <?= $value['kelas'] . ' ' . $value['jurusan']; ?>
-                                    </option>
-                                 <?php endforeach; ?>
-                              </select>
+                             <select name="id_kelas" id="kelasSelect" class="custom-select mb-3">
+    <option value="">--Pilih kelas--</option>
+    <?php foreach ($kelas as $value) : ?>
+        <option id="idKelas<?= $value['id_kelas']; ?>" value="<?= $value['id_kelas']; ?>">
+            <?= $value['kelas'] . ' ' . $value['jurusan']; ?> 
+            (<?= $value['jumlah_siswa']; ?> siswa)  </option>
+    <?php endforeach; ?>
+</select>
                               <button onclick="generateQrSiswaByKelas()" class="btn btn-primary pl-3">
                                  <div class="row align-items-center">
                                     <div class="col">
@@ -86,44 +87,15 @@
                               </button>
                               <br>
                               <div class="text-danger mt-2" id="textErrorKelas"><b></b></div>
+                         
+                              
+
                               <!-- <br>
                               <p>Untuk generate qr code per masing-masing siswa kunjungi <a href="<?= base_url('admin/siswa'); ?>">data siswa</a></p> -->
                            </div>
                         </div>
                      </div>
-                     <div class="col-md-6">
-                        <div class="card">
-                           <div class="card-body">
-                              <h4 class="text-success"><b>Data Guru</b></h4>
-                              <p>Total jumlah guru : <b><?= count($guru); ?></b>
-                                 <br>
-                                 <a href="<?= base_url('admin/guru'); ?>">Lihat data</a>
-                              </p>
-                              <button onclick="generateAllQrGuru()" class="btn btn-success pl-3 py-4">
-                                 <div class="row align-items-center">
-                                    <div class="col">
-                                       <i class="material-icons" style="font-size: 64px;">qr_code</i>
-                                    </div>
-                                    <div class="col">
-                                       <h3 class="d-inline">Generate All</h3>
-                                       <div>
-                                          <div id="progressGuru" class="d-none">
-                                             <span id="progressTextGuru"></span>
-                                             <i id="progressSelesaiGuru" class="material-icons d-none" class="d-none">check</i>
-                                             <div class="progress progress-guru">
-                                                <div id="progressBarGuru" class="progress-bar my-progress-bar bg-white" style="width: 0%;" role="progressbar" aria-valuenow="" aria-valuemin="" aria-valuemax=""></div>
-                                             </div>
-                                          </div>
-                                       </div>
-                                    </div>
-                                 </div>
-                              </button>
-                              <br>
-                              <br>
-                              <!-- <p>Untuk generate qr code per masing-masing guru kunjungi <a href="<?= base_url('admin/guru'); ?>">data guru</a></p> -->
-                           </div>
-                        </div>
-                        <p class="text-danger"><i class="material-icons" style="font-size: 16px;">warning</i> File image QR Code tersimpan di [folder website]/public/uploads/</p>
+                     
                      </div>
                   </div>
                </div>
@@ -133,15 +105,7 @@
    </div>
 </div>
 <script>
-   const dataGuru = [
-      <?php foreach ($guru as $value) {
-         echo "{
-                  'nama' : '$value[nama_guru]',
-                  'unique_code' : '$value[unique_code]',
-                  'nomor' :'$value[nuptk]'
-               },";
-      }; ?>
-   ];
+
 
    const dataSiswa = [
       <?php foreach ($siswa as $value) {
@@ -157,6 +121,14 @@
    var dataSiswaPerKelas = [];
 
    function generateAllQrSiswa() {
+      $('#progressSiswa').removeClass('d-none');
+      $('#progressBarSiswa')
+         .attr('aria-valuenow', '0')
+         .attr('aria-valuemin', '0')
+         .attr('aria-valuemax', dataSiswa.length)
+         .attr('style', 'width: 0%;');
+         
+      var i = 1;
       var i = 1;
       $('#progressSiswa').removeClass('d-none');
       $('#progressBarSiswa')
@@ -260,43 +232,15 @@
                   }
                });
             });
-         }
+         },
+         
       });
    }
+   
+  
 
-   function generateAllQrGuru() {
-      var i = 1;
-      $('#progressGuru').removeClass('d-none');
-      $('#progressBarGuru')
-         .attr('aria-valuenow', '0')
-         .attr('aria-valuemin', '0')
-         .attr('aria-valuemax', dataGuru.length)
-         .attr('style', 'width: 0%;');
-
-      dataGuru.forEach(element => {
-         jQuery.ajax({
-            url: "<?= base_url('admin/generate/guru'); ?>",
-            type: 'post',
-            data: {
-               nama: element['nama'],
-               unique_code: element['unique_code'],
-               nomor: element['nomor']
-            },
-            success: function(response) {
-               if (i != dataGuru.length) {
-                  $('#progressTextGuru').html('Progres: ' + i + '/' + dataGuru.length);
-               } else {
-                  $('#progressTextGuru').html('Progres: ' + i + '/' + dataGuru.length + ' selesai');
-                  $('#progressSelesaiGuru').removeClass('d-none');
-               }
-
-               $('#progressBarGuru')
-                  .attr('aria-valuenow', i)
-                  .attr('style', 'width: ' + (i / dataGuru.length) * 100 + '%;');
-               i++;
-            }
-         });
-      });
-   }
 </script>
+
+
+
 <?= $this->endSection() ?>
